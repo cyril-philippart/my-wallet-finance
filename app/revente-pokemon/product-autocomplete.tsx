@@ -12,6 +12,8 @@ type Props = {
   createLabel?: string;
   maxLength?: number;
   name?: string;
+  /** Texte affiché à droite d'une suggestion à la place de « Utiliser ». */
+  details?: Readonly<Record<string, string>>;
 };
 const normalize = (value: string) =>
   value
@@ -29,16 +31,17 @@ export function ProductAutocomplete({
   createLabel = "Créer ce nouveau produit",
   maxLength = 180,
   name,
+  details,
 }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [position, setPosition] = useState({ top: 0, left: 0, width: 0 });
+  const [position, setPosition] = useState({ top: 0, left: 0, width: 0, maxHeight: 320 });
   const query = normalize(value);
   const suggestions = useMemo(
-    () => products.filter((product) => !query || normalize(product).includes(query)).slice(0, 7),
+    () => products.filter((product) => !query || normalize(product).includes(query)),
     [products, query],
   );
   const exactMatch = products.some((product) => normalize(product) === query);
@@ -59,7 +62,13 @@ export function ProductAutocomplete({
     if (!open) return;
     const place = () => {
       const rect = rootRef.current?.getBoundingClientRect();
-      if (rect) setPosition({ top: rect.bottom - 1, left: rect.left, width: rect.width });
+      if (rect)
+        setPosition({
+          top: rect.bottom - 1,
+          left: rect.left,
+          width: rect.width,
+          maxHeight: Math.max(160, Math.min(320, window.innerHeight - rect.bottom - 12)),
+        });
     };
     place();
     window.addEventListener("resize", place);
@@ -69,6 +78,10 @@ export function ProductAutocomplete({
       window.removeEventListener("scroll", place, true);
     };
   }, [open]);
+
+  useEffect(() => {
+    menuRef.current?.querySelector(".active")?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex]);
 
   const select = (product: string) => {
     onChange(product);
@@ -134,7 +147,7 @@ export function ProductAutocomplete({
             ref={menuRef}
             className="purchaseProductSuggestions purchaseProductSuggestionsPortal"
             role="listbox"
-            style={{ top: position.top, left: position.left, width: position.width }}
+            style={position}
           >
             <div className="purchaseProductSuggestionsTitle">{suggestionsLabel}</div>
             {suggestions.length ? (
@@ -150,7 +163,7 @@ export function ProductAutocomplete({
                   onClick={() => select(product)}
                 >
                   <span>{product}</span>
-                  <small>Utiliser</small>
+                  <small>{details?.[product] ?? "Utiliser"}</small>
                 </button>
               ))
             ) : (

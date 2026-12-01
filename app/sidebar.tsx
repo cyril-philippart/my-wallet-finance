@@ -1,4 +1,5 @@
 "use client";
+import {useEffect,useState} from "react";
 import {logoutAction} from "./actions";
 import type {PortfolioSummary} from "../src/server/portfolio-queries";
 import {TransactionForm} from "./transactions/transaction-form";
@@ -16,7 +17,14 @@ const PokemonIcon=()=> <svg className="navSvg" viewBox="0 0 24 24" aria-hidden="
 const ResaleIcon=()=> <svg className="navSvg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7.5h14l-1 12H6z"/><path d="M8.5 8V6a3.5 3.5 0 0 1 7 0v2M8.5 13h7M13.5 10.8 15.7 13l-2.2 2.2"/></svg>;
 
 export function Sidebar({active="dashboard",portfolios=[]}:{active?:string;portfolios?:PortfolioSummary[]}){
-  return <aside className="sidebar">
+  // Sur téléphone, le menu devient un panneau latéral ouvert par le bouton burger.
+  const[menuOpen,setMenuOpen]=useState(false);
+  useEffect(()=>{if(!menuOpen)return;const close=(event:KeyboardEvent)=>{if(event.key==="Escape")setMenuOpen(false);};document.addEventListener("keydown",close);document.body.classList.add("mobileMenuOpen");return()=>{document.removeEventListener("keydown",close);document.body.classList.remove("mobileMenuOpen");};},[menuOpen]);
+  return <>
+  <div className="mobileTopbar"><button type="button" className="mobileMenuButton" aria-label="Ouvrir le menu" aria-expanded={menuOpen} aria-controls="main-sidebar" onClick={()=>setMenuOpen(true)}><span/><span/><span/></button><span className="brandMark">W</span><b>My Wallet</b></div>
+  {menuOpen&&<div className="mobileMenuBackdrop" onClick={()=>setMenuOpen(false)}/>}
+  <aside className={`sidebar${menuOpen?" open":""}`} id="main-sidebar">
+    <button type="button" className="mobileMenuClose" aria-label="Fermer le menu" onClick={()=>setMenuOpen(false)}>×</button>
     <div className="brand"><span className="brandMark">W</span><span>My Wallet</span></div>
     <div className="sidebarTransaction"><TransactionForm portfolios={portfolios}/></div>
     <nav aria-label="Navigation principale">
@@ -34,5 +42,6 @@ export function Sidebar({active="dashboard",portfolios=[]}:{active?:string;portf
       <a className={`navItem historyNav ${active==="historique"?"active":""}`} href="/historique"><HistoryIcon/>Historique</a>
     </nav>
     <div className="sideBottom"><div className="profile"><span className="avatar">C</span><span><b>Cyril</b><small>Compte privé</small></span></div><form action={logoutAction}><button className="logoutButton">Se déconnecter</button></form></div>
-  </aside>;
+  </aside>
+  </>;
 }

@@ -6,6 +6,7 @@ import {isMarketOpen} from "../../src/domain/market-hours.js";
 import {Sidebar} from "../sidebar";
 import {AssetTypeEditor} from "../portefeuilles/asset-type-editor";
 import {SortableTable} from "../sortable-table";
+import {AssetAccordion,type AccordionItem} from "../portefeuilles/asset-accordion";
 
 const isMilan=(name:string)=>name.toLocaleLowerCase("fr").normalize("NFD").replace(/\p{Diacritic}/gu,"").startsWith("milan");
 const eur=(value:string|null)=>value===null?"—":new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(Number(value));
@@ -34,6 +35,18 @@ export default async function MilanPage(){
   const globalPct=gain&&!invested.isZero()?gain.div(invested).mul(100).toString():null;
   const quotedPositions=positions.filter(position=>position.googleTicker!==null);
   const allQuotedClosed=quotedPositions.length>0&&quotedPositions.every(position=>!isMarketOpen(position.googleTicker!));
+  const allocationText=(investedEur:string)=>invested.isZero()?"—":`${num(new Decimal(investedEur).div(invested).mul(100).toString())} %`;
+  // Version téléphone du tableau : une ligne repliable par actif.
+  const accordionItems:AccordionItem[]=[
+    ...positions.map(position=>{const closed=position.googleTicker!==null&&!isMarketOpen(position.googleTicker);const type=position.googleTicker?.toUpperCase().startsWith("BTC")?"BTC":position.googleTicker?.toUpperCase().startsWith("ETH")?"ETH":portfolios.find(portfolio=>portfolio.id===position.portfolioId)?.category==="ETF"?"ETF":"ACTIONS";return{
+      key:`${position.portfolioId}:${position.assetId}`,logo:position.symbol.slice(0,2),name:position.name,value:eur(position.marketValueEur),headline:closed?{text:"Fermé",tone:"neutral"}:{text:pct(position.dayPerformancePct),tone:tone(position.dayAmountEur)},subline:closed?{text:"Marché fermé"}:{text:eur(position.dayAmountEur),tone:tone(position.dayAmountEur)},
+      details:[["Quantité",num(position.quantity,8)],["PRU",eur(position.averageCostNative)],["Cours actuel",eur(position.currentPrice)],["Total acheté",eur(position.investedEur)],["Valeur actuelle",eur(position.marketValueEur)],["Répartition",allocationText(position.investedEur)],["Perf. totale",pct(position.performancePct),tone(position.performancePct)],["Gain/perte",eur(position.gainEur),tone(position.gainEur)]] as AccordionItem["details"],footnote:<>Code <code>{position.googleTicker??"—"}</code></>,
+      action:<AssetTypeEditor assetId={position.assetId} name={position.name} ticker={position.googleTicker??""} current={type} transactions={editableTransactions.get(position.assetId)??[]}/>};}),
+    ...portfolios.filter(portfolio=>portfolio.category==="LIFE_INSURANCE"&&portfolio.positionCount>0).map(portfolio=>({
+      key:portfolio.id,logo:"FE",name:shortName(portfolio.name),value:eur(portfolio.marketValueEur),headline:{text:"—",tone:"neutral"},subline:{text:"Non coté"},
+      details:[["Total acheté",eur(portfolio.investedEur)],["Valeur actuelle",eur(portfolio.marketValueEur)],["Répartition",allocationText(portfolio.investedEur)],["Perf. totale",pct(portfolio.performancePct),tone(portfolio.performancePct)],["Gain/perte",eur(portfolio.gainEur),tone(portfolio.gainEur)]] as AccordionItem["details"]})),
+  ];
+  const accordionTotal:AccordionItem={key:"total",logo:"Σ",name:"Total",value:eur(value?.toString()??null),headline:allQuotedClosed?{text:"Fermé",tone:"neutral"}:{text:pct(group?.day.percent??null),tone:tone(group?.day.amountEur??null)},subline:allQuotedClosed?{text:"Marché fermé"}:{text:eur(group?.day.amountEur??null),tone:tone(group?.day.amountEur??null)},details:[]};
   return <main className="shell"><Sidebar active="milan" portfolios={data.portfolios}/><section className="content portfolioPage portfolioPage-milan">
     <header className="portfolioPageHeader"><div><p className="eyebrow">Portefeuille dédié</p><h1>Milàn</h1></div><a className="backDashboard" href="/"><span aria-hidden="true">←</span> Retour au Dashboard</a></header>
     <div className="portfolioTotals">
@@ -48,5 +61,6 @@ export default async function MilanPage(){
       {portfolios.filter(portfolio=>portfolio.category==="LIFE_INSURANCE"&&portfolio.positionCount>0).map(portfolio=>{const allocation=invested.isZero()?null:new Decimal(portfolio.investedEur).div(invested).mul(100).toString();return <tr key={portfolio.id}><td><span className="assetLogo">FE</span><span><b>{shortName(portfolio.name)}</b></span></td><td>—</td><td>{eur(portfolio.investedEur)}</td><td>{allocation===null?"—":`${num(allocation)} %`}</td><td><code>Non coté</code></td><td>—</td><td>—</td><td>{eur(portfolio.marketValueEur)}</td><td>—</td><td>—</td><td className={`performanceCell ${tone(portfolio.performancePct)}`}><b>{pct(portfolio.performancePct)}</b></td><td className={`performanceAmountCell ${tone(portfolio.gainEur)}`}><i>{eur(portfolio.gainEur)}</i></td><td/></tr>})}
       <tr className="portfolioTotalRow"><td><b>Total</b></td><td>—</td><td>{eur(invested.toString())}</td><td>100 %</td><td>—</td><td>—</td><td>—</td><td>{eur(value?.toString()??null)}</td><td className={`performanceCell ${tone(group?.day.amountEur??null)}`}><b>{allQuotedClosed?"Closed":pct(group?.day.percent??null)}</b></td><td className={`performanceAmountCell ${tone(group?.day.amountEur??null)}`}>{allQuotedClosed?"—":<i>{eur(group?.day.amountEur??null)}</i>}</td><td className={`performanceCell ${tone(globalPct)}`}><b>{pct(globalPct)}</b></td><td className={`performanceAmountCell ${tone(gain?.toString()??null)}`}><i>{eur(gain?.toString()??null)}</i></td><td/></tr>
     </tbody></table></SortableTable>
+    <AssetAccordion items={accordionItems} total={accordionTotal}/>
   </section></main>;
 }

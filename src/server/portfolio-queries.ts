@@ -30,6 +30,12 @@ export interface PortfolioSummary {
   gainEur: string | null;
   performancePct: string | null;
   weightPct: string | null;
+  /** Actifs déjà achetés dans ce portefeuille, y compris ceux soldés, triés par nom. */
+  knownAssets: KnownAsset[];
+}
+export interface KnownAsset {
+  name: string;
+  googleTicker: string | null;
 }
 export interface EditableTransaction {
   id: string;
@@ -128,6 +134,21 @@ export async function getEditableTransactions(
   return grouped;
 }
 
+function listKnownAssets(rows: readonly TradeRow[]): Map<string, KnownAsset[]> {
+  const byPortfolio = new Map<string, Map<string, KnownAsset>>();
+  for (const row of rows) {
+    const assets = byPortfolio.get(row.portfolio_id) ?? new Map<string, KnownAsset>();
+    assets.set(row.asset_id, { name: row.name, googleTicker: row.google_ticker });
+    byPortfolio.set(row.portfolio_id, assets);
+  }
+  return new Map(
+    [...byPortfolio].map(([portfolioId, assets]) => [
+      portfolioId,
+      [...assets.values()].sort((a, b) => a.name.localeCompare(b.name, "fr")),
+    ]),
+  );
+}
+
 export async function getDashboardData(userId: string): Promise<DashboardData> {
   const portfolioResult = await database.query<{ id: string; name: string; category: AssetCategory }>(
     `SELECT id,name,category FROM portfolios WHERE user_id=$1 AND archived_at IS NULL ORDER BY created_at,name`,
@@ -141,6 +162,7 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
     [userId],
   );
   const { positions, investedByPortfolio, transactionCount } = buildOpenPositions(tradeResult.rows);
+  const knownAssets = listKnownAssets(tradeResult.rows);
   if (positions.length) {
     const prices = await database.query<AssetPriceRow>(
       `SELECT ids.asset_id,latest.price_eur::text,previous.price_eur::text day_price_eur,month_ref.price_eur::text month_price_eur,latest.fetched_at
@@ -204,6 +226,7 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
       gainEur: gain?.toString() ?? null,
       performancePct: gain && !invested.isZero() ? gain.div(invested).mul(100).toString() : null,
       weightPct: null,
+      knownAssets: knownAssets.get(portfolio.id) ?? [],
     };
   });
   const personalPortfolios = portfolios.filter((portfolio) => !isMilanPortfolioName(portfolio.name));
