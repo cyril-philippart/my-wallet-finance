@@ -17,10 +17,7 @@ import type { PoolClient } from "pg";
 export type TradingActionState = { ok?: boolean; message?: string };
 const numberFromInput = (positive = false) =>
   z.preprocess(
-    (value) =>
-      typeof value === "string"
-        ? value.trim().replace(/\s/g, "").replace(",", ".")
-        : value,
+    (value) => (typeof value === "string" ? value.trim().replace(/\s/g, "").replace(",", ".") : value),
     positive ? z.coerce.number().positive() : z.coerce.number().min(0),
   );
 const purchaseSchema = z.object({
@@ -117,15 +114,11 @@ export async function addPokemonPurchaseAction(
       ]),
     );
     const canonicalSeries = new Map(
-      existingNames.rows.map((row) => [
-        productKey(row.series_name),
-        row.series_name,
-      ]),
+      existingNames.rows.map((row) => [productKey(row.series_name), row.series_name]),
     );
     for (const row of parsed.data) {
       const cleanedSeries = cleanProductName(row.seriesName),
-        seriesName =
-          canonicalSeries.get(productKey(cleanedSeries)) ?? cleanedSeries;
+        seriesName = canonicalSeries.get(productKey(cleanedSeries)) ?? cleanedSeries;
       canonicalSeries.set(productKey(seriesName), seriesName);
       const cleanedName = cleanProductName(row.productName),
         key = `${productKey(seriesName)}\u0000${productKey(cleanedName)}`,
@@ -134,25 +127,11 @@ export async function addPokemonPurchaseAction(
       const amount = new Decimal(row.quantity).mul(row.unitCost).toString();
       await client.query(
         `INSERT INTO pokemon_inventory_purchases(user_id,purchased_on,series_name,product_name,quantity,unit_cost_eur) VALUES($1,$2,$3,$4,$5,$6)`,
-        [
-          user.id,
-          row.purchasedOn,
-          seriesName,
-          productName,
-          row.quantity,
-          row.unitCost,
-        ],
+        [user.id, row.purchasedOn, seriesName, productName, row.quantity, row.unitCost],
       );
       await client.query(
         `INSERT INTO pokemon_trading_events(user_id,action,occurred_on,product_name,quantity,unit_price_eur,amount_eur) VALUES($1,'BUY',$2,$3,$4,$5,$6)`,
-        [
-          user.id,
-          row.purchasedOn,
-          productName,
-          row.quantity,
-          row.unitCost,
-          amount,
-        ],
+        [user.id, row.purchasedOn, productName, row.quantity, row.unitCost, amount],
       );
     }
     await client.query("COMMIT");
@@ -188,20 +167,13 @@ export async function addPokemonSaleAction(
     ...Object.fromEntries(formData),
     items: rawItems,
   });
-  if (!parsed.success)
-    return { message: "Vérifie la vente et sa composition." };
+  if (!parsed.success) return { message: "Vérifie la vente et sa composition." };
   const client = await database.connect();
   try {
     await client.query("BEGIN");
     const sale = await client.query<{ id: string }>(
       `INSERT INTO pokemon_resale_sales(user_id,sold_on,description,sale_channel,sale_total_eur) VALUES($1,$2,$3,$4,$5) RETURNING id`,
-      [
-        user.id,
-        parsed.data.soldOn,
-        parsed.data.description,
-        parsed.data.saleChannel,
-        parsed.data.saleTotal,
-      ],
+      [user.id, parsed.data.soldOn, parsed.data.description, parsed.data.saleChannel, parsed.data.saleTotal],
     );
     await allocateSaleItems(client, user.id, sale.rows[0]!.id, parsed.data.items);
     const totalQuantity = parsed.data.items
@@ -215,9 +187,7 @@ export async function addPokemonSaleAction(
         parsed.data.description,
         totalQuantity,
         parsed.data.saleTotal,
-        parsed.data.items
-          .map((item) => `${item.quantity} × ${item.productName}`)
-          .join(" ; "),
+        parsed.data.items.map((item) => `${item.quantity} × ${item.productName}`).join(" ; "),
       ],
     );
     await client.query("COMMIT");
@@ -253,8 +223,7 @@ export async function updatePokemonSaleAction(
     ...Object.fromEntries(formData),
     items: rawItems,
   });
-  if (!parsed.success)
-    return { message: "Vérifie la vente et sa composition." };
+  if (!parsed.success) return { message: "Vérifie la vente et sa composition." };
   const client = await database.connect();
   try {
     await client.query("BEGIN");
@@ -263,10 +232,7 @@ export async function updatePokemonSaleAction(
       [parsed.data.id, user.id],
     );
     if (!found.rows[0]) throw new Error("NOT_FOUND");
-    await client.query(
-      `DELETE FROM pokemon_resale_sale_items WHERE sale_id=$1`,
-      [parsed.data.id],
-    );
+    await client.query(`DELETE FROM pokemon_resale_sale_items WHERE sale_id=$1`, [parsed.data.id]);
     await allocateSaleItems(client, user.id, parsed.data.id, parsed.data.items);
     await client.query(
       `UPDATE pokemon_resale_sales SET sold_on=$1,description=$2,sale_channel=$3,sale_total_eur=$4 WHERE id=$5 AND user_id=$6`,
@@ -326,11 +292,8 @@ export async function updatePokemonPurchaseAction(
       [parsed.data.id, user.id],
     );
     if (!found.rows[0]) throw new Error("NOT_FOUND");
-    if (new Decimal(parsed.data.quantity).lt(found.rows[0].sold))
-      throw new Error("BELOW_SOLD");
-    const amount = new Decimal(parsed.data.quantity)
-      .mul(parsed.data.unitCost)
-      .toString();
+    if (new Decimal(parsed.data.quantity).lt(found.rows[0].sold)) throw new Error("BELOW_SOLD");
+    const amount = new Decimal(parsed.data.quantity).mul(parsed.data.unitCost).toString();
     await client.query(
       `UPDATE pokemon_inventory_purchases SET purchased_on=$1,series_name=$2,product_name=$3,quantity=$4,unit_cost_eur=$5 WHERE id=$6 AND user_id=$7`,
       [
@@ -371,9 +334,7 @@ export async function updatePokemonPurchaseAction(
   }
 }
 
-export async function deletePokemonPurchaseAction(
-  id: string,
-): Promise<TradingActionState> {
+export async function deletePokemonPurchaseAction(id: string): Promise<TradingActionState> {
   const user = await getCurrentUser();
   if (!user) return { message: "Session expirée." };
   const client = await database.connect();
@@ -393,20 +354,10 @@ export async function deletePokemonPurchaseAction(
     if (!row) throw new Error("NOT_FOUND");
     if (new Decimal(row.sold).gt(0)) throw new Error("ALREADY_SOLD");
     const amount = new Decimal(row.quantity).mul(row.unit_cost_eur).toString();
-    await client.query(
-      `DELETE FROM pokemon_inventory_purchases WHERE id=$1 AND user_id=$2`,
-      [id, user.id],
-    );
+    await client.query(`DELETE FROM pokemon_inventory_purchases WHERE id=$1 AND user_id=$2`, [id, user.id]);
     await client.query(
       `INSERT INTO pokemon_trading_events(user_id,action,occurred_on,product_name,quantity,unit_price_eur,amount_eur,reason) VALUES($1,'DELETED',$2,$3,$4,$5,$6,'Achat supprimé')`,
-      [
-        user.id,
-        row.purchased_on,
-        row.product_name,
-        row.quantity,
-        row.unit_cost_eur,
-        amount,
-      ],
+      [user.id, row.purchased_on, row.product_name, row.quantity, row.unit_cost_eur, amount],
     );
     await client.query("COMMIT");
     refresh();
@@ -444,12 +395,7 @@ export async function deletePokemonSaleAction(id: string) {
     if (sale.rows[0])
       await client.query(
         `INSERT INTO pokemon_trading_events(user_id,action,occurred_on,product_name,amount_eur,reason) VALUES($1,'DELETED',$2,$3,$4,'Vente supprimée')`,
-        [
-          user.id,
-          sale.rows[0].sold_on,
-          sale.rows[0].description,
-          sale.rows[0].sale_total_eur,
-        ],
+        [user.id, sale.rows[0].sold_on, sale.rows[0].description, sale.rows[0].sale_total_eur],
       );
     await client.query("COMMIT");
   } catch (error) {

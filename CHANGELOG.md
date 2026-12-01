@@ -39,4 +39,6 @@ Toutes les évolutions notables de My Wallet Finance sont documentées ici.
 - Tests unitaires du calcul de l’achat-revente Pokémon : répartition FIFO des ventes sur les lots, stock restant, coût moyen et bénéfice.
 - Normalisation des noms de série et de produit lors de la modification d’un achat Pokémon, comme lors de sa création.
 - Schéma de base géré uniquement par les migrations : suppression des créations de tables au démarrage (Pokémon, événements, historique quotidien, cache ZebraDex).
+- Découpage de l’écran d’achat-revente Pokémon en composants dédiés (tableaux des ventes et des achats, fenêtres d’ajout, de modification et de suppression), sans changement d’affichage.
+- Extraction et tests des calculs du dashboard (positions ouvertes, valorisation au cours, SCPI au coût, performance du jour et du mois) ; mise en forme du code avec Prettier.
 - Lancement fiable des tests sous Windows quel que soit le format du chemin du terminal.
