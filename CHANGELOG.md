@@ -38,4 +38,5 @@ Toutes les évolutions notables de My Wallet Finance sont documentées ici.
 - Mise à jour de Next.js en 16.4.6 pour corriger des vulnérabilités critiques (dont une exécution de code à distance via l’optimisation d’images).
 - Tests unitaires du calcul de l’achat-revente Pokémon : répartition FIFO des ventes sur les lots, stock restant, coût moyen et bénéfice.
 - Normalisation des noms de série et de produit lors de la modification d’un achat Pokémon, comme lors de sa création.
+- Schéma de base géré uniquement par les migrations : suppression des créations de tables au démarrage (Pokémon, événements, historique quotidien, cache ZebraDex).
 - Lancement fiable des tests sous Windows quel que soit le format du chemin du terminal.

@@ -5,7 +5,6 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentUser } from "../../src/server/auth.js";
 import { database } from "../../src/server/database.js";
-import { ensurePokemonTradingTables } from "../../src/server/pokemon-resale-queries.js";
 import {
   allocateFifo,
   cleanProductName,
@@ -101,7 +100,6 @@ export async function addPokemonPurchaseAction(
   }
   const parsed = z.array(purchaseSchema).min(1).safeParse(raw);
   if (!parsed.success) return { message: "Vérifie les lignes saisies." };
-  await ensurePokemonTradingTables();
   const client = await database.connect();
   try {
     await client.query("BEGIN");
@@ -192,7 +190,6 @@ export async function addPokemonSaleAction(
   });
   if (!parsed.success)
     return { message: "Vérifie la vente et sa composition." };
-  await ensurePokemonTradingTables();
   const client = await database.connect();
   try {
     await client.query("BEGIN");
@@ -258,7 +255,6 @@ export async function updatePokemonSaleAction(
   });
   if (!parsed.success)
     return { message: "Vérifie la vente et sa composition." };
-  await ensurePokemonTradingTables();
   const client = await database.connect();
   try {
     await client.query("BEGIN");
@@ -322,7 +318,6 @@ export async function updatePokemonPurchaseAction(
   if (!user) return { message: "Session expirée." };
   const parsed = editPurchaseSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { message: "Vérifie les données saisies." };
-  await ensurePokemonTradingTables();
   const client = await database.connect();
   try {
     await client.query("BEGIN");
@@ -381,7 +376,6 @@ export async function deletePokemonPurchaseAction(
 ): Promise<TradingActionState> {
   const user = await getCurrentUser();
   if (!user) return { message: "Session expirée." };
-  await ensurePokemonTradingTables();
   const client = await database.connect();
   try {
     await client.query("BEGIN");
@@ -436,7 +430,6 @@ export async function deletePokemonPurchaseAction(
 export async function deletePokemonSaleAction(id: string) {
   const user = await getCurrentUser();
   if (!user) return;
-  await ensurePokemonTradingTables();
   const client = await database.connect();
   try {
     await client.query("BEGIN");

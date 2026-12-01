@@ -15,13 +15,9 @@ export interface PokemonSummary {
 
 const percent=(ratio:number)=>String(ratio*100);
 
-async function ensureCacheTable(){
-  await database.query(`CREATE TABLE IF NOT EXISTS zebradex_summary_cache(context_id text PRIMARY KEY,payload jsonb NOT NULL,fetched_at timestamptz NOT NULL DEFAULT now())`);
-}
 
 async function readCachedSummary(contextId:string):Promise<PokemonSummary|null>{
   try{
-    await ensureCacheTable();
     const result=await database.query<{payload:PokemonSummary}>(`SELECT payload FROM zebradex_summary_cache WHERE context_id=$1`,[contextId]);
     return result.rows[0]?.payload??null;
   }catch{return null;}
@@ -29,7 +25,6 @@ async function readCachedSummary(contextId:string):Promise<PokemonSummary|null>{
 
 async function cacheSummary(contextId:string,summary:PokemonSummary):Promise<void>{
   try{
-    await ensureCacheTable();
     await database.query(`INSERT INTO zebradex_summary_cache(context_id,payload,fetched_at) VALUES($1,$2::jsonb,now()) ON CONFLICT(context_id) DO UPDATE SET payload=excluded.payload,fetched_at=excluded.fetched_at`,[contextId,JSON.stringify(summary)]);
   }catch(error){console.warn(`[ZebraDex] Cache local non mis à jour : ${error instanceof Error?error.message:"erreur inconnue"}`);}
 }
