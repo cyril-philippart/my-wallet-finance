@@ -6,6 +6,14 @@ import { z } from "zod";
 import { getCurrentUser } from "../../src/server/auth.js";
 import { database } from "../../src/server/database.js";
 import { ensurePokemonTradingTables } from "../../src/server/pokemon-resale-queries.js";
+import {
+  allocateFifo,
+  cleanProductName,
+  groupRequestedItems,
+  productKey,
+  splitStockItemKey,
+} from "../../src/domain/pokemon-resale.js";
+import type { PoolClient } from "pg";
 
 export type TradingActionState = { ok?: boolean; message?: string };
 const numberFromInput = (positive = false) =>
@@ -44,10 +52,40 @@ const refresh = () => {
   revalidatePath("/revente-pokemon");
   revalidatePath("/historique");
 };
-const productKey = (value: string) =>
-  value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("fr");
-const cleanProductName = (value: string) =>
-  value.normalize("NFKC").trim().replace(/\s+/g, " ");
+
+/**
+ * Rattache les articles d'une vente aux lots d'achat disponibles, du plus
+ * ancien au plus récent. Lève INSUFFICIENT_STOCK si le stock ne suffit pas.
+ */
+async function allocateSaleItems(
+  client: PoolClient,
+  userId: string,
+  saleId: string,
+  items: readonly { seriesName: string; productName: string; quantity: number }[],
+): Promise<void> {
+  for (const [key, needed] of groupRequestedItems(items)) {
+    const [seriesKey, productNameKey] = splitStockItemKey(key);
+    const lots = await client.query<{
+      id: string;
+      unit_cost_eur: string;
+      available: string;
+    }>(
+      `SELECT p.id,p.unit_cost_eur::text,(p.quantity-coalesce((SELECT sum(i.quantity) FROM pokemon_resale_sale_items i WHERE i.purchase_id=p.id),0))::text available FROM pokemon_inventory_purchases p WHERE p.user_id=$1 AND lower(trim(p.series_name))=$2 AND lower(trim(p.product_name))=$3 AND p.quantity-coalesce((SELECT sum(i.quantity) FROM pokemon_resale_sale_items i WHERE i.purchase_id=p.id),0)>0 ORDER BY p.purchased_on,p.created_at,p.id FOR UPDATE`,
+      [userId, seriesKey, productNameKey],
+    );
+    const allocations = allocateFifo(
+      lots.rows.map((lot) => ({ id: lot.id, unitCostEur: lot.unit_cost_eur, available: lot.available })),
+      needed,
+    );
+    if (!allocations) throw new Error("INSUFFICIENT_STOCK");
+    for (const allocation of allocations) {
+      await client.query(
+        `INSERT INTO pokemon_resale_sale_items(sale_id,purchase_id,quantity,unit_cost_eur) VALUES($1,$2,$3,$4)`,
+        [saleId, allocation.purchaseId, allocation.quantity.toString(), allocation.unitCostEur],
+      );
+    }
+  }
+}
 
 export async function addPokemonPurchaseAction(
   _: TradingActionState,
@@ -168,36 +206,7 @@ export async function addPokemonSaleAction(
         parsed.data.saleTotal,
       ],
     );
-    const requested = new Map<string, Decimal>();
-    for (const item of parsed.data.items) {
-      const key = `${productKey(item.seriesName)}\u0000${productKey(item.productName)}`;
-      requested.set(
-        key,
-        (requested.get(key) ?? new Decimal(0)).add(item.quantity),
-      );
-    }
-    for (const [key, initialNeeded] of requested) {
-      let needed = initialNeeded;
-      const [seriesKey, productNameKey] = key.split("\u0000");
-      const lots = await client.query<{
-        id: string;
-        unit_cost_eur: string;
-        available: string;
-      }>(
-        `SELECT p.id,p.unit_cost_eur::text,(p.quantity-coalesce((SELECT sum(i.quantity) FROM pokemon_resale_sale_items i WHERE i.purchase_id=p.id),0))::text available FROM pokemon_inventory_purchases p WHERE p.user_id=$1 AND lower(trim(p.series_name))=$2 AND lower(trim(p.product_name))=$3 AND p.quantity-coalesce((SELECT sum(i.quantity) FROM pokemon_resale_sale_items i WHERE i.purchase_id=p.id),0)>0 ORDER BY p.purchased_on,p.created_at,p.id FOR UPDATE`,
-        [user.id, seriesKey, productNameKey],
-      );
-      for (const lot of lots.rows) {
-        if (needed.lte(0)) break;
-        const take = Decimal.min(needed, lot.available);
-        await client.query(
-          `INSERT INTO pokemon_resale_sale_items(sale_id,purchase_id,quantity,unit_cost_eur) VALUES($1,$2,$3,$4)`,
-          [sale.rows[0]!.id, lot.id, take.toString(), lot.unit_cost_eur],
-        );
-        needed = needed.minus(take);
-      }
-      if (needed.gt(0)) throw new Error("INSUFFICIENT_STOCK");
-    }
+    await allocateSaleItems(client, user.id, sale.rows[0]!.id, parsed.data.items);
     const totalQuantity = parsed.data.items
       .reduce((sum, item) => sum.add(item.quantity), new Decimal(0))
       .toString();
@@ -262,36 +271,7 @@ export async function updatePokemonSaleAction(
       `DELETE FROM pokemon_resale_sale_items WHERE sale_id=$1`,
       [parsed.data.id],
     );
-    const requested = new Map<string, Decimal>();
-    for (const item of parsed.data.items) {
-      const key = `${productKey(item.seriesName)}\u0000${productKey(item.productName)}`;
-      requested.set(
-        key,
-        (requested.get(key) ?? new Decimal(0)).add(item.quantity),
-      );
-    }
-    for (const [key, initialNeeded] of requested) {
-      let needed = initialNeeded;
-      const [seriesKey, productNameKey] = key.split("\u0000");
-      const lots = await client.query<{
-        id: string;
-        unit_cost_eur: string;
-        available: string;
-      }>(
-        `SELECT p.id,p.unit_cost_eur::text,(p.quantity-coalesce((SELECT sum(i.quantity) FROM pokemon_resale_sale_items i WHERE i.purchase_id=p.id),0))::text available FROM pokemon_inventory_purchases p WHERE p.user_id=$1 AND lower(trim(p.series_name))=$2 AND lower(trim(p.product_name))=$3 AND p.quantity-coalesce((SELECT sum(i.quantity) FROM pokemon_resale_sale_items i WHERE i.purchase_id=p.id),0)>0 ORDER BY p.purchased_on,p.created_at,p.id FOR UPDATE`,
-        [user.id, seriesKey, productNameKey],
-      );
-      for (const lot of lots.rows) {
-        if (needed.lte(0)) break;
-        const take = Decimal.min(needed, lot.available);
-        await client.query(
-          `INSERT INTO pokemon_resale_sale_items(sale_id,purchase_id,quantity,unit_cost_eur) VALUES($1,$2,$3,$4)`,
-          [parsed.data.id, lot.id, take.toString(), lot.unit_cost_eur],
-        );
-        needed = needed.minus(take);
-      }
-      if (needed.gt(0)) throw new Error("INSUFFICIENT_STOCK");
-    }
+    await allocateSaleItems(client, user.id, parsed.data.id, parsed.data.items);
     await client.query(
       `UPDATE pokemon_resale_sales SET sold_on=$1,description=$2,sale_channel=$3,sale_total_eur=$4 WHERE id=$5 AND user_id=$6`,
       [
@@ -360,8 +340,8 @@ export async function updatePokemonPurchaseAction(
       `UPDATE pokemon_inventory_purchases SET purchased_on=$1,series_name=$2,product_name=$3,quantity=$4,unit_cost_eur=$5 WHERE id=$6 AND user_id=$7`,
       [
         parsed.data.purchasedOn,
-        parsed.data.seriesName,
-        parsed.data.productName,
+        cleanProductName(parsed.data.seriesName),
+        cleanProductName(parsed.data.productName),
         parsed.data.quantity,
         parsed.data.unitCost,
         parsed.data.id,
@@ -373,7 +353,7 @@ export async function updatePokemonPurchaseAction(
       [
         user.id,
         parsed.data.purchasedOn,
-        parsed.data.productName,
+        cleanProductName(parsed.data.productName),
         parsed.data.quantity,
         parsed.data.unitCost,
         amount,
