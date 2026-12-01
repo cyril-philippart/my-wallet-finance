@@ -9,8 +9,8 @@
     "start": "next start",
     "admin:create": "tsx scripts/create-admin.ts",
     "portfolios:init": "tsx scripts/initialize-portfolios.ts",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "node scripts/run-vitest.mjs run",
+    "test:watch": "node scripts/run-vitest.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
