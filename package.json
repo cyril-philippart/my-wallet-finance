@@ -9,18 +9,19 @@
     "start": "next start",
     "admin:create": "tsx scripts/create-admin.ts",
     "portfolios:init": "tsx scripts/initialize-portfolios.ts",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "test": "node scripts/run-vitest.mjs run",
+    "test:watch": "node scripts/run-vitest.mjs",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.0.2",
     "decimal.js": "^10.5.0",
-    "read-excel-file": "^9.3.12",
-    "next": "^16.0.0",
+    "next": "^16.4.6",
     "pg": "^8.16.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "read-excel-file": "^9.3.12",
     "zod": "^4.1.0"
   },
   "devDependencies": {
@@ -28,8 +29,9 @@
     "@types/pg": "^8.15.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "typescript": "^5.9.0",
+    "prettier": "^3.10.1",
     "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
     "vitest": "^5.0.4"
   },
   "engines": {

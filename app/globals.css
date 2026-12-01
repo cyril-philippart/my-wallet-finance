@@ -201,6 +201,7 @@ nav {
   padding: 34px 48px 70px;
   max-width: 1500px;
   width: 100%;
+  min-width: 0;
   margin: auto;
 }
 .topbar,
@@ -1154,13 +1155,6 @@ td:last-child small {
   }
   .wealthGrid {
     grid-template-columns: 1fr;
-  }
-  .benchmarkPanel {
-    overflow: auto;
-  }
-  .benchmarkHead,
-  .benchmarkRow {
-    min-width: 620px;
   }
   .sectionHint {
     display: none;
@@ -3629,7 +3623,6 @@ td:last-child small {
   display: block;
   width: 100%;
   height: auto;
-  min-height: 260px;
   touch-action: none;
   cursor: crosshair;
 }
@@ -3685,12 +3678,6 @@ td:last-child small {
   }
   .historyChartValue {
     justify-items: start;
-  }
-  .historyChartCanvas {
-    overflow-x: auto;
-  }
-  .historyChartCanvas svg {
-    width: 820px;
   }
 }
 .historyLinePokemon {
@@ -4542,8 +4529,23 @@ td:last-child small {
   z-index: 11000;
   right: auto;
   bottom: auto;
-  max-height: none;
-  overflow: visible;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.purchaseProductSuggestionsPortal .purchaseProductSuggestionsTitle {
+  position: sticky;
+  z-index: 1;
+  top: -6px;
+  margin: -6px -6px 0;
+  padding: 12px 15px 7px;
+  background: #fff;
+}
+.purchaseProductSuggestionsPortal .purchaseProductNew {
+  position: sticky;
+  bottom: -6px;
+  margin: 5px -6px -6px;
+  padding: 8px 15px 14px;
+  background: #fff;
 }
 .purchaseProductNew {
   display: flex;
@@ -5592,4 +5594,705 @@ td:last-child small {
 .salesHistoryTable .deleteOperationButton {
   font-size: 15px;
   line-height: 1;
+}
+.purchaseProductInput > .choicePickerTrigger {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 38px;
+  padding: 0 38px 0 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.purchaseProductInput > .choicePickerTrigger:hover {
+  background: #fff;
+}
+.purchaseProductInput > .choicePickerTrigger.placeholder {
+  color: #999;
+}
+.choicePicker.open .purchaseProductInput > .choicePickerTrigger {
+  border-color: #ef5350;
+  box-shadow: 0 0 0 3px #ef535014;
+  outline: 0;
+}
+.choicePickerRequired {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.purchaseProductSuggestions > button.selected span {
+  color: #e34e43;
+}
+.lineFields:disabled button {
+  cursor: not-allowed;
+}
+.lineFields {
+  display: contents;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.lineFields:disabled label {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.lineFields:disabled input,
+.lineFields:disabled select {
+  cursor: not-allowed;
+}
+
+/* Dashboard : patrimoine et performances principales, puis indicateurs complémentaires */
+.heroGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.3fr);
+  gap: 12px;
+}
+.heroGrid > article {
+  min-height: 190px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.heroGrid .wealthMain {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 22px 24px;
+}
+.heroGrid .comparisonPerformanceCard {
+  padding: 16px 16px 14px;
+}
+.heroGrid .comparisonPerformanceCard > span {
+  font-size: 15px;
+}
+.heroGrid .comparisonMetrics {
+  margin-top: 10px;
+}
+.heroGrid .comparisonMetric {
+  padding: 14px 10px 12px;
+}
+.heroGrid .comparisonMetric small {
+  font-size: 12px;
+}
+.heroGrid .comparisonMetric strong {
+  margin: 10px 0 4px;
+  font-size: 34px;
+}
+.heroGrid .comparisonMetric em {
+  font-size: 15px;
+}
+.keyStats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 12px 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.keyStat {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 16px;
+}
+.keyStat + .keyStat {
+  border-left: 1px solid var(--line);
+}
+.keyStat > span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.keyStat > strong {
+  font:
+    650 18px/1.2 "Segoe UI",
+    Arial,
+    sans-serif;
+}
+.keyStat > small {
+  color: var(--muted);
+  font-size: 11px;
+  font-style: italic;
+}
+.keyStat .capitalEditor {
+  margin-top: -2px;
+}
+.keyStat .metricEdit {
+  padding: 0;
+}
+.keyStat .capitalForm {
+  inset: 100% 8px auto;
+  min-width: 200px;
+}
+@media (max-width: 1180px) {
+  .heroGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .heroGrid .wealthMain {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+  .keyStats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .keyStat:nth-child(4) {
+    border-left: 0;
+  }
+  .keyStat:nth-child(n + 4) {
+    border-top: 1px solid var(--line);
+  }
+  .heroGrid .comparisonMetric strong {
+    font-size: clamp(18px, 2.4vw, 30px);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 700px) {
+  .heroGrid {
+    grid-template-columns: 1fr;
+  }
+  /* Capital investi sur toute la largeur, puis deux paires : disponible / dividendes, mois / année. */
+  .keyStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .keyStat:nth-child(n) {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .keyStat:first-child {
+    grid-column: 1 / -1;
+    border-top: 0;
+  }
+  .keyStat:nth-child(odd):not(:first-child) {
+    border-left: 1px solid var(--line);
+  }
+  .heroGrid .comparisonMetric strong {
+    font-size: 26px;
+  }
+  .heroGrid .comparisonMetric em {
+    font-size: 13px;
+  }
+}
+
+/* Dashboard sur grand écran : tout tient sans défilement (deux colonnes compactes). */
+@media (min-width: 1700px) {
+  .dashboardContent {
+    max-width: 2300px;
+    margin: 0 auto;
+    padding: 22px 32px 24px;
+  }
+  .dashboardContent > .topbar h1 {
+    margin: 0;
+  }
+  .dashboardContent > .marketSync {
+    margin: 12px 0 14px;
+  }
+  .dashboardLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: stretch;
+  }
+  /* Les deux colonnes finissent à la même hauteur : le dernier bloc de chacune s'étire. */
+  .dashboardMain > :last-child,
+  .dashboardSide > :last-child {
+    flex: 1;
+  }
+  .dashboardContent .historyChartPanel {
+    display: flex;
+    flex-direction: column;
+  }
+  .dashboardContent .historyChartCanvas {
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+  .dashboardContent .historyChartCanvas svg {
+    flex: 1;
+  }
+  .dashboardContent #markets {
+    display: flex;
+    flex-direction: column;
+  }
+  .dashboardContent .benchmarkPanel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .dashboardContent .benchmarkRow {
+    flex: 1;
+  }
+  .dashboardMain,
+  .dashboardSide {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .dashboardMain .keyStats,
+  .dashboardContent .historyChartPanel {
+    margin: 0;
+  }
+  .dashboardContent .sectionHeading {
+    margin: 4px 0 10px;
+  }
+  .dashboardContent .sectionHeading h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+  .dashboardContent .groupBoardHead {
+    padding: 9px 18px;
+  }
+  .dashboardContent .groupRow {
+    margin: 0 6px 6px;
+    padding: 10px 14px;
+  }
+  .dashboardContent .groupMonogram {
+    width: 32px;
+    height: 32px;
+  }
+  .dashboardContent .groupDivider {
+    margin: 2px 0 6px;
+  }
+  .dashboardContent .historyChartPanel {
+    padding: 16px 20px 8px;
+  }
+  .dashboardContent .historyChartPanel h2 {
+    font-size: 20px;
+  }
+  .dashboardContent .benchmarkHead {
+    padding-block: 8px;
+  }
+  .dashboardContent .benchmarkRow {
+    min-height: 36px;
+    padding-block: 5px;
+  }
+  .dashboardContent .heroGrid > article {
+    min-height: 168px;
+  }
+  .dashboardContent .wealthMain strong {
+    margin: 12px 0 8px;
+    font-size: clamp(26px, 1.7vw, 40px);
+    white-space: nowrap;
+  }
+  .dashboardContent .heroGrid .comparisonMetric strong {
+    font-size: clamp(22px, 1.45vw, 34px);
+    white-space: nowrap;
+  }
+  .dashboardContent .heroGrid .comparisonMetric em {
+    font-size: clamp(12px, 0.7vw, 15px);
+  }
+  .dashboardContent .groupBoardHead span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dashboardContent .groupMetric b {
+    white-space: nowrap;
+  }
+  .dashboardContent .groupMetric {
+    flex-wrap: wrap;
+    gap: 0 7px;
+  }
+}
+@media (max-width: 700px) {
+  /* L'infobulle des cotations manquantes ne doit pas élargir la page (même masquée). */
+  .partialMetricWarning:not(:hover) .partialMetricTooltip {
+    display: none;
+  }
+  .partialMetricTooltip {
+    width: min(260px, calc(100vw - 40px));
+  }
+  .withPokemon .partialMetricTooltip,
+  .withPokemon .partialMetricWarning:hover .partialMetricTooltip {
+    left: auto;
+    right: -12px;
+    transform: none;
+  }
+}
+@media (max-width: 900px) {
+  /* Catégories : les quatre périodes côte à côte sous le nom. */
+  .groupRow {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px 6px;
+    padding: 12px 10px 12px 14px;
+  }
+  .groupIdentity {
+    grid-column: 1 / -1;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .groupIdentity .groupMonogram {
+    width: 30px;
+    height: 30px;
+    flex: none;
+  }
+  .groupIdentity > div {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+  }
+  .groupIdentity h3 {
+    margin: 0;
+  }
+  .groupIdentity p {
+    margin: 0;
+  }
+  .groupIdentity .zebradexLink {
+    margin-top: 3px;
+    flex-basis: 100%;
+  }
+  .groupMetric {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    text-align: center;
+  }
+  .groupMetric > span {
+    display: block;
+    color: var(--muted);
+    font-size: 9px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  .groupMetric b {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .groupMetric small {
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  /* Marchés : une carte par indice (nom et cours, puis jour / mois / année), sans défilement horizontal. */
+  .benchmarkHead {
+    display: none;
+  }
+  .benchmarkRow {
+    grid-template-columns: repeat(3, minmax(0, 0.8fr)) minmax(0, 1.1fr);
+    gap: 6px;
+    align-items: start;
+    padding: 10px 14px;
+  }
+  .benchmarkRow > div {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .benchmarkRow > :nth-child(n + 2) {
+    grid-row: 2;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    white-space: nowrap;
+  }
+  .benchmarkRow > span:last-child {
+    align-items: flex-end;
+    text-align: right;
+  }
+  .benchmarkRow > :nth-child(n + 2)::before {
+    color: var(--muted);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  .benchmarkRow > :nth-child(2)::before {
+    content: "Jour";
+  }
+  .benchmarkRow > :nth-child(3)::before {
+    content: "Mois";
+  }
+  .benchmarkRow > :nth-child(4)::before {
+    content: "Année";
+  }
+  .benchmarkRow > :nth-child(5)::before {
+    content: "Cours";
+  }
+}
+.groupLink {
+  color: inherit;
+  text-decoration: none;
+}
+.groupLink::after {
+  content: " ›";
+  color: var(--muted);
+  font-weight: 500;
+}
+.groupLink:hover {
+  color: var(--accent);
+}
+.groupLink:hover::after {
+  color: var(--accent);
+}
+
+/* Menu mobile : barre du haut avec burger, menu latéral en panneau coulissant. */
+.mobileTopbar,
+.mobileMenuClose,
+.mobileMenuBackdrop {
+  display: none;
+}
+@media (max-width: 760px) {
+  .mobileTopbar {
+    position: sticky;
+    top: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 54px;
+    padding: 0 16px;
+    background: #222420;
+    color: #f8f4ed;
+    font-size: 16px;
+  }
+  .mobileTopbar .brandMark {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+    font-size: 13px;
+    box-shadow: none;
+  }
+  .mobileMenuButton {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-content: center;
+    gap: 4px;
+    margin-left: -8px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .mobileMenuButton span {
+    width: 20px;
+    height: 2px;
+    border-radius: 2px;
+    background: #f8f4ed;
+  }
+  .mobileMenuButton:active {
+    background: #ffffff1a;
+  }
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 1100;
+    display: flex;
+    width: min(290px, 84vw);
+    height: 100dvh;
+    overflow-y: auto;
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+    box-shadow: 12px 0 40px #0006;
+  }
+  .sidebar.open {
+    transform: none;
+  }
+  .mobileMenuBackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    display: block;
+    background: #1b1c1888;
+  }
+  .mobileMenuClose {
+    position: absolute;
+    top: 22px;
+    right: 14px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: #ffffff14;
+    color: #f8f4ed;
+    font-size: 20px;
+    cursor: pointer;
+  }
+  body.mobileMenuOpen {
+    overflow: hidden;
+  }
+}
+
+/* Pages portefeuilles sur téléphone : accordéon d'actifs à la place du tableau large. */
+.assetAccordion {
+  display: none;
+}
+@media (max-width: 760px) {
+  .portfolioPage .portfolioAssetTable {
+    display: none;
+  }
+  .portfolioTotals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .portfolioTotals article {
+    min-width: 0;
+    padding: 13px 14px;
+  }
+  .portfolioTotals article:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .portfolioTotals strong {
+    font-size: 20px;
+    white-space: nowrap;
+  }
+  .portfolioPageHeader {
+    gap: 12px;
+  }
+  .assetAccordion {
+    display: block;
+    margin-top: 16px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--portfolio-color, var(--line));
+    border-radius: 14px;
+    background: var(--card);
+  }
+  .assetAccordion details + details,
+  .assetAccordionTotal {
+    border-top: 1px solid var(--line);
+  }
+  .assetAccordionSummary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    list-style: none;
+    cursor: pointer;
+  }
+  .assetAccordionSummary::-webkit-details-marker {
+    display: none;
+  }
+  .assetAccordion .assetLogo {
+    flex: none;
+    background: color-mix(in srgb, var(--portfolio-color, #e8e5df) 22%, #efede8);
+  }
+  .assetAccordionName {
+    display: grid;
+    min-width: 0;
+    flex: 1;
+    gap: 2px;
+  }
+  .assetAccordionName b {
+    overflow: hidden;
+    font-size: 14px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .assetAccordionName small,
+  .assetAccordionFigures small {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .assetAccordionFigures {
+    display: grid;
+    flex: none;
+    justify-items: end;
+    gap: 2px;
+    white-space: nowrap;
+  }
+  .assetAccordionFigures b {
+    font-size: 15px;
+  }
+  .assetAccordionFigures small {
+    font-style: italic;
+  }
+  .assetAccordionSummary > i {
+    width: 7px;
+    height: 7px;
+    flex: none;
+    margin: 0 2px 3px 4px;
+    border-right: 1.5px solid #77786f;
+    border-bottom: 1.5px solid #77786f;
+    transform: rotate(45deg);
+    transition: transform 0.18s ease;
+  }
+  .assetAccordion details[open] > .assetAccordionSummary > i {
+    margin-bottom: -3px;
+    transform: rotate(225deg);
+  }
+  .assetAccordion details[open] > .assetAccordionSummary {
+    background: #f6f4ef;
+  }
+  .assetAccordion dl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px 10px;
+    margin: 0;
+    padding: 10px 14px;
+    background: #f6f4ef;
+  }
+  .assetAccordion dl div {
+    min-width: 0;
+  }
+  .assetAccordion dt {
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .assetAccordion dd {
+    margin: 1px 0 0;
+    white-space: nowrap;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+  }
+  .assetAccordionAction {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 14px 10px;
+    border-top: 1px dashed #e2ded6;
+    background: #f6f4ef;
+  }
+  .assetAccordionAction small {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .assetAccordionAction code {
+    color: var(--ink);
+    font-weight: 650;
+  }
+  .assetAccordionTotal {
+    background: #efede8;
+  }
+  .assetAccordionTotal .assetAccordionSummary {
+    cursor: default;
+  }
+  .assetAccordion details[open] .assetAccordionName b {
+    white-space: normal;
+  }
 }

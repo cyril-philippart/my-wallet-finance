@@ -1,6 +1,5 @@
 import "server-only";
 import {database} from "./database.js";
-import {ensurePokemonTradingTables} from "./pokemon-resale-queries.js";
 
 export interface ActivityEntry{
   id:string;action:"BUY"|"SELL"|"DIVIDEND"|"MODIFIED"|"DELETED";
@@ -9,7 +8,6 @@ export interface ActivityEntry{
 }
 
 export async function getActivityHistory(userId:string):Promise<ActivityEntry[]>{
-  await ensurePokemonTradingTables();
   const result=await database.query<{id:string;action:ActivityEntry["action"];asset_name:string;portfolio_name:string;occurred_on:string;recorded_at:Date;quantity:string|null;unit_price:string|null;amount:string|null;fees:string|null;reason:string|null}>(`
     SELECT 'transaction:'||t.id id,t.kind::text action,a.name asset_name,p.name portfolio_name,
            t.occurred_at::date::text occurred_on,t.created_at recorded_at,t.quantity::text,t.unit_price::text,

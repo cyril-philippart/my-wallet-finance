@@ -28,6 +28,12 @@ docker compose up -d db
 docker compose exec db psql -U my_wallet_finance -d my_wallet_finance -c "\dt"
 ```
 
+Le schéma de la base est géré uniquement par `db/migrations` : l'application ne crée ni ne modifie aucune table au démarrage. En production, le déploiement applique les nouvelles migrations après une sauvegarde. En local, Docker ne les exécute qu'à la création du volume ; pour une base existante, appliquer chaque nouvelle migration à la main :
+
+```powershell
+Get-Content db/migrations/00XX_nom.sql | docker compose exec -T db psql -U my_wallet_finance -d my_wallet_finance -v ON_ERROR_STOP=1
+```
+
 La date de départ de l'indice de rendement base 100 reste à renseigner avant l'activation des snapshots.
 
 ## Création du compte privé

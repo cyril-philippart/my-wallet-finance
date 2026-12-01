@@ -36,6 +36,26 @@ services:
     networks:
       - backend
 
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+    volumes:
+      - ../backups:/backups
+      - ./backup.sh:/usr/local/bin/backup:ro
+    entrypoint: ["/bin/sh", "/usr/local/bin/backup"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+
   bootstrap:
     image: ${APP_IMAGE}:${IMAGE_TAG:-latest}
     profiles: ["tools"]

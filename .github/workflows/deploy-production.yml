@@ -99,10 +99,26 @@ jobs:
           test -f .env.production
           printf 'IMAGE_TAG=%s\n' "$IMAGE_TAG" > .env.release
           docker compose --env-file .env.production --env-file .env.release -f compose.production.yml pull app scheduler db caddy
-          docker compose --env-file .env.production --env-file .env.release -f compose.production.yml up -d db
+          docker compose --env-file .env.production --env-file .env.release -f compose.production.yml up -d --wait db
+          # Sauvegarde complète de la base avant toute migration. Le déploiement
+          # s'arrête si le dump échoue ou s'il est illisible par pg_restore.
+          backup_dir="$app_dir/backups"
+          install -d -m 700 "$backup_dir"
+          backup_file="$backup_dir/pre-deploy-$(date -u +%Y%m%dT%H%M%SZ)-${IMAGE_TAG:0:7}.dump"
+          docker compose --env-file .env.production --env-file .env.release -f compose.production.yml exec -T db \
+            sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom' > "$backup_file.partial"
+          test -s "$backup_file.partial"
+          docker compose --env-file .env.production --env-file .env.release -f compose.production.yml exec -T db \
+            pg_restore --list < "$backup_file.partial" > /dev/null
+          chmod 600 "$backup_file.partial"
+          mv "$backup_file.partial" "$backup_file"
+          echo "Sauvegarde créée : $backup_file ($(du -h "$backup_file" | cut -f1))"
+          # Conserve les 14 sauvegardes de déploiement les plus récentes.
+          ls -1t "$backup_dir"/pre-deploy-*.dump | tail -n +15 | xargs -r rm -f --
           docker compose --env-file .env.production --env-file .env.release -f compose.production.yml run --rm migrate
           docker compose --env-file .env.production --env-file .env.release -f compose.production.yml run --rm bootstrap
           docker compose --env-file .env.production --env-file .env.release -f compose.production.yml up -d --pull always --force-recreate app scheduler
+          docker compose --env-file .env.production --env-file .env.release -f compose.production.yml up -d --force-recreate backup
           docker compose --env-file .env.production --env-file .env.release -f compose.production.yml up -d --remove-orphans caddy
           docker compose --env-file .env.production --env-file .env.release -f compose.production.yml exec -T app node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
           app_container="$(docker compose --env-file .env.production --env-file .env.release -f compose.production.yml ps -q app)"
