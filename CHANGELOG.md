@@ -34,3 +34,4 @@ Toutes les évolutions notables de My Wallet Finance sont documentées ici.
 - Ajout d’un point provisoire pour la journée en cours dans la courbe du dashboard.
 - Rafraîchissement automatique du dashboard toutes les 5 minutes et au retour sur l’onglet, sans nouvel appel inutile à Google Sheets.
 - Sauvegarde automatique de la base PostgreSQL avant chaque migration de production, vérifiée avec `pg_restore` et conservée sur le serveur (14 dernières).
+- Sauvegarde quotidienne de la base PostgreSQL sur le serveur de production par un service `backup` dédié, avec 30 jours d’historique.

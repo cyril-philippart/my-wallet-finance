@@ -118,6 +118,7 @@ jobs:
           docker compose --env-file .env.production --env-file .env.release -f compose.production.yml run --rm migrate
           docker compose --env-file .env.production --env-file .env.release -f compose.production.yml run --rm bootstrap
           docker compose --env-file .env.production --env-file .env.release -f compose.production.yml up -d --pull always --force-recreate app scheduler
+          docker compose --env-file .env.production --env-file .env.release -f compose.production.yml up -d --force-recreate backup
           docker compose --env-file .env.production --env-file .env.release -f compose.production.yml up -d --remove-orphans caddy
           docker compose --env-file .env.production --env-file .env.release -f compose.production.yml exec -T app node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
           app_container="$(docker compose --env-file .env.production --env-file .env.release -f compose.production.yml ps -q app)"
