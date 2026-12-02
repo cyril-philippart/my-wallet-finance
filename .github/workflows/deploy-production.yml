@@ -101,7 +101,12 @@ jobs:
           PROD_USER: ${{ secrets.PROD_USER }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
+          # Le script arrive sur l'entrée standard de bash : les accolades le font
+          # lire en entier avant exécution, pour qu'une commande qui lit stdin
+          # (docker compose exec/run) ne puisse pas avaler la suite et terminer
+          # le déploiement en silence avec un code 0.
           ssh -i ~/.ssh/production "$PROD_USER@$PROD_HOST" "IMAGE_TAG='$IMAGE_TAG' bash -s" <<'REMOTE'
+          {
           set -euo pipefail
           app_dir=/opt/apps/my-wallet-finance
           install -d "$app_dir"
@@ -118,7 +123,7 @@ jobs:
           install -d -m 700 "$backup_dir"
           backup_file="$backup_dir/pre-deploy-$(date -u +%Y%m%dT%H%M%SZ)-${IMAGE_TAG:0:7}.dump"
           docker compose --env-file .env.production --env-file .env.release -f compose.production.yml exec -T db \
-            sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom' > "$backup_file.partial"
+            sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom' < /dev/null > "$backup_file.partial"
           test -s "$backup_file.partial"
           docker compose --env-file .env.production --env-file .env.release -f compose.production.yml exec -T db \
             pg_restore --list < "$backup_file.partial" > /dev/null
@@ -127,12 +132,12 @@ jobs:
           echo "Sauvegarde créée : $backup_file ($(du -h "$backup_file" | cut -f1))"
           # Conserve les 14 sauvegardes de déploiement les plus récentes.
           ls -1t "$backup_dir"/pre-deploy-*.dump | tail -n +15 | xargs -r rm -f --
-          docker compose --env-file .env.production --env-file .env.release -f compose.production.yml run --rm migrate
-          docker compose --env-file .env.production --env-file .env.release -f compose.production.yml run --rm bootstrap
+          docker compose --env-file .env.production --env-file .env.release -f compose.production.yml run --rm -T migrate < /dev/null
+          docker compose --env-file .env.production --env-file .env.release -f compose.production.yml run --rm -T bootstrap < /dev/null
           docker compose --env-file .env.production --env-file .env.release -f compose.production.yml up -d --pull always --force-recreate app scheduler
           docker compose --env-file .env.production --env-file .env.release -f compose.production.yml up -d --force-recreate backup
           docker compose --env-file .env.production --env-file .env.release -f compose.production.yml up -d --remove-orphans caddy
-          docker compose --env-file .env.production --env-file .env.release -f compose.production.yml exec -T app node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+          docker compose --env-file .env.production --env-file .env.release -f compose.production.yml exec -T app node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))" < /dev/null
           app_container="$(docker compose --env-file .env.production --env-file .env.release -f compose.production.yml ps -q app)"
           actual_image="$(docker inspect --format '{{.Config.Image}}' "$app_container")"
           app_image="$(sed -n 's/^APP_IMAGE=//p' .env.production | tail -n 1)"
@@ -142,6 +147,8 @@ jobs:
             exit 1
           fi
           docker image prune -f
+          exit 0
+          }
           REMOTE
       - name: Log out server from GHCR
         if: always()
