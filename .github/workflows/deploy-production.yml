@@ -83,6 +83,18 @@ jobs:
         run: |
           tar -czf /tmp/my-wallet-deploy.tgz deploy db/migrations
           scp -i ~/.ssh/production /tmp/my-wallet-deploy.tgz "$PROD_USER@$PROD_HOST:/tmp/my-wallet-deploy.tgz"
+      # Le paquet GHCR est privé : le serveur s'authentifie à chaque déploiement
+      # avec le jeton temporaire du job plutôt qu'avec un identifiant stocké
+      # qui finit par expirer.
+      - name: Authenticate server to GHCR
+        env:
+          PROD_HOST: ${{ secrets.PROD_HOST }}
+          PROD_USER: ${{ secrets.PROD_USER }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/production "$PROD_USER@$PROD_HOST" \
+            "docker login ${REGISTRY} -u '${GHCR_USER}' --password-stdin"
       - name: Deploy application
         env:
           PROD_HOST: ${{ secrets.PROD_HOST }}
@@ -131,3 +143,9 @@ jobs:
           fi
           docker image prune -f
           REMOTE
+      - name: Log out server from GHCR
+        if: always()
+        env:
+          PROD_HOST: ${{ secrets.PROD_HOST }}
+          PROD_USER: ${{ secrets.PROD_USER }}
+        run: ssh -i ~/.ssh/production "$PROD_USER@$PROD_HOST" "docker logout ${REGISTRY}" || true

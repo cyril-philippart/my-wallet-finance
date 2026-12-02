@@ -43,6 +43,7 @@ Toutes les évolutions notables de My Wallet Finance sont documentées ici.
 - Ajout d’un point provisoire pour la journée en cours dans la courbe du dashboard.
 - Rafraîchissement automatique du dashboard toutes les 5 minutes et au retour sur l’onglet, sans nouvel appel inutile à Google Sheets.
 - Sauvegarde automatique de la base PostgreSQL avant chaque migration de production, vérifiée avec `pg_restore` et conservée sur le serveur (14 dernières).
+- Authentification du serveur au registre d’images GHCR à chaque déploiement avec le jeton temporaire du workflow, au lieu d’un identifiant stocké qui expirait.
 - Sauvegarde quotidienne de la base PostgreSQL sur le serveur de production par un service `backup` dédié, avec 30 jours d’historique.
 - Mise à jour de Next.js en 16.4.6 pour corriger des vulnérabilités critiques (dont une exécution de code à distance via l’optimisation d’images).
 - Tests unitaires du calcul de l’achat-revente Pokémon : répartition FIFO des ventes sur les lots, stock restant, coût moyen et bénéfice.
